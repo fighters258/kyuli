@@ -1111,7 +1111,7 @@ function setStatus(
 
 function parseSchedule(text){
 
-  data = {
+  const newData = {
     A:new Set(),
     B:new Set(),
     C:new Set(),
@@ -1123,90 +1123,57 @@ function parseSchedule(text){
     .split('\n')
     .forEach(line=>{
 
-      const p =
-        line
-          .split(',')
-          .map(x=>x.trim());
+      const p = line
+        .split(',')
+        .map(x=>x.trim());
 
       if(!p[0]) return;
 
-      const group =
-        p[0].toUpperCase();
+      const group = p[0].toUpperCase();
 
-      if(!data[group]) return;
+      if(!newData[group]) return;
 
-      p
-        .slice(1)
-        .forEach(value=>{
+      p.slice(1).forEach(value=>{
 
-          if(!value) return;
+        if(!value) return;
 
-          /*
-           * 例如：
-           * 10/2
-           * 10-2
-           */
+        const match = value.match(
+          /^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/
+        );
 
-          const mmdd =
-            value.match(
-              /^(\d{1,2})[\/\-](\d{1,2})$/
-            );
+        if(!match){
+          throw new Error(
+            `日期缺少年份或格式錯誤：${value}`
+          );
+        }
 
-          if(mmdd){
+        const y = Number(match[1]);
+        const m = Number(match[2]);
+        const d = Number(match[3]);
 
-            const y =
-              view.getFullYear();
+        const check = new Date(y,m-1,d);
 
-            const m =
-              Number(mmdd[1]);
+        if(
+          check.getFullYear() !== y ||
+          check.getMonth() !== m-1 ||
+          check.getDate() !== d
+        ){
+          throw new Error(
+            `無效日期：${value}`
+          );
+        }
 
-            const d =
-              Number(mmdd[2]);
+        newData[group].add(
+          key(y,m-1,d)
+        );
 
-            data[group].add(
-              key(
-                y,
-                m-1,
-                d
-              )
-            );
-
-            return;
-
-          }
-
-
-          /*
-           * 例如：
-           * 2026/10/2
-           */
-
-          if(
-            /^\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}$/
-              .test(value)
-          ){
-
-            const q =
-              value.split(
-                /[\/\-]/
-              );
-
-            data[group].add(
-              key(
-                Number(q[0]),
-                Number(q[1])-1,
-                Number(q[2])
-              )
-            );
-
-          }
-
-        });
+      });
 
     });
 
-}
+  data = newData;
 
+}
 
 /* ==========================================
    產生 schedule.txt
@@ -1216,41 +1183,38 @@ function serialize(){
 
   const output = [];
 
-  ['A','B','C','D']
-    .forEach(group=>{
+  ['A','B','C','D'].forEach(group=>{
 
-      const dates =
-        [...data[group]]
-          .sort()
-          .map(k=>{
+    const dates = [...data[group]]
+      .sort()
+      .map(k=>{
 
-            const q =
-              k.split('-');
+        const q = k.split('-');
 
-            return (
-              Number(q[1]) +
-              '/' +
-              Number(q[2])
-            );
+        return (
+          Number(q[0]) +
+          '/' +
+          Number(q[1]) +
+          '/' +
+          Number(q[2])
+        );
 
-          });
+      });
 
-      output.push(
-        group +
-        (
-          dates.length
-          ? ',' + dates.join(',')
-          : ''
-        )
-      );
+    output.push(
+      group +
+      (
+        dates.length
+        ? ',' + dates.join(',')
+        : ''
+      )
+    );
 
-    });
+  });
 
   return output.join('\n') + '\n';
 
 }
-
-
 /* ==========================================
    年月選單
 ========================================== */
